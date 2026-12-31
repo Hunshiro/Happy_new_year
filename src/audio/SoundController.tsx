@@ -15,6 +15,12 @@ interface SoundAPI {
   playLampToggle: (isOn: boolean) => void;
   playMoonChime: () => void;
   playWishLaunch: () => void;
+  playBakeryBell: () => void;
+  playOvenDing: () => void;
+  playCarHorn: () => void;
+  playWaterLantern: () => void;
+  playHeartFound: () => void;
+  playConstellationChime: () => void;
   playCountdownTick: (step: number) => void;
   playMidnightBell: () => void;
   playFireworkLaunch: () => void;
@@ -29,6 +35,12 @@ const SoundContext = createContext<SoundAPI>({
   playLampToggle: () => {},
   playMoonChime: () => {},
   playWishLaunch: () => {},
+  playBakeryBell: () => {},
+  playOvenDing: () => {},
+  playCarHorn: () => {},
+  playWaterLantern: () => {},
+  playHeartFound: () => {},
+  playConstellationChime: () => {},
   playCountdownTick: () => {},
   playMidnightBell: () => {},
   playFireworkLaunch: () => {},
@@ -249,6 +261,50 @@ export function SoundController({ children }: { children: React.ReactNode }) {
     });
   }, [playTone]);
 
+  const playBakeryBell = useCallback(() => {
+    // Cheerful two-tone brass shop door bell
+    playTone(1396.91, 0.55, 0.11, 'sine', 0);
+    playTone(2793.83, 0.35, 0.05, 'triangle', 0);
+    playTone(1760.0, 0.72, 0.11, 'sine', 0.12);
+    playTone(3520.0, 0.4, 0.045, 'triangle', 0.12);
+  }, [playTone]);
+
+  const playOvenDing = useCallback(() => {
+    // Classic bright bakery oven timer ding
+    playTone(2093.0, 1.15, 0.14, 'sine', 0);
+    playTone(4186.0, 0.75, 0.06, 'sine', 0);
+    playTone(2637.02, 0.9, 0.05, 'triangle', 0.06);
+  }, [playTone]);
+
+  const playCarHorn = useCallback(() => {
+    // Cute playful double beep-beep miniature horn
+    playTone(523.25, 0.11, 0.08, 'triangle', 0);
+    playTone(659.25, 0.11, 0.06, 'sine', 0);
+    playTone(523.25, 0.13, 0.09, 'triangle', 0.16);
+    playTone(659.25, 0.13, 0.065, 'sine', 0.16);
+  }, [playTone]);
+
+  const playWaterLantern = useCallback(() => {
+    // Soft glowing plip + ripple chime
+    playTone(392.0, 0.55, 0.1, 'sine', 0);
+    playTone(587.33, 0.85, 0.08, 'sine', 0.08);
+    playTone(783.99, 1.1, 0.05, 'triangle', 0.16);
+  }, [playTone]);
+
+  const playHeartFound = useCallback(() => {
+    // Sparkly ascending discovery chime
+    [659.25, 783.99, 987.77, 1318.51].forEach((f, i) => {
+      playTone(f, 0.9, 0.1, 'sine', i * 0.065);
+    });
+  }, [playTone]);
+
+  const playConstellationChime = useCallback(() => {
+    // Shimmering starry harp chord
+    [440, 554.37, 659.25, 880, 1108.73, 1318.51, 1760].forEach((f, i) => {
+      playTone(f, 1.8, 0.065, 'sine', i * 0.08);
+    });
+  }, [playTone]);
+
   const playCountdownTick = useCallback(
     (step: number) => {
       const pitch = 392 + (5 - step) * 65;
@@ -355,6 +411,12 @@ export function SoundController({ children }: { children: React.ReactNode }) {
         playLampToggle,
         playMoonChime,
         playWishLaunch,
+        playBakeryBell,
+        playOvenDing,
+        playCarHorn,
+        playWaterLantern,
+        playHeartFound,
+        playConstellationChime,
         playCountdownTick,
         playMidnightBell,
         playFireworkLaunch,

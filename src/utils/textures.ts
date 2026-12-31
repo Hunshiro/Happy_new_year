@@ -24,6 +24,8 @@ export interface ProceduralTexturePack {
   moonMap: THREE.CanvasTexture;
   glowSprite: THREE.CanvasTexture;
   cafeAwning: THREE.CanvasTexture;
+  bakeryAwning: THREE.CanvasTexture;
+  bakerySign: THREE.CanvasTexture;
   parkGrass: THREE.CanvasTexture;
   dispose: () => void;
 }
@@ -437,6 +439,71 @@ function createCafeAwning(anisotropy: number): THREE.CanvasTexture {
   return finalizeTexture(canvas, true, anisotropy);
 }
 
+function createBakeryAwning(anisotropy: number): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const stripes = 10;
+  const sw = size / stripes;
+  for (let i = 0; i < stripes; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#ffcf6e' : '#f79ab8';
+    ctx.fillRect(i * sw, 0, sw, size);
+  }
+  // Scalloped cream bottom border
+  ctx.fillStyle = '#fff5e4';
+  for (let i = 0; i < stripes; i++) {
+    ctx.beginPath();
+    ctx.arc(i * sw + sw / 2, size - 14, sw * 0.52, 0, Math.PI, true);
+    ctx.fill();
+  }
+  return finalizeTexture(canvas, true, anisotropy);
+}
+
+function createBakerySign(anisotropy: number): THREE.CanvasTexture {
+  const w = 512;
+  const h = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, '#5a2843');
+  grad.addColorStop(0.5, '#763150');
+  grad.addColorStop(1, '#54243e');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Brass inner border
+  ctx.strokeStyle = '#ffd985';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(8, 8, w - 16, h - 16);
+
+  // Tiny decorative dots
+  ctx.fillStyle = '#ffe6a3';
+  ctx.beginPath();
+  ctx.arc(28, h / 2, 5, 0, Math.PI * 2);
+  ctx.arc(w - 28, h / 2, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#fff4d8';
+  ctx.font = 'bold 40px Georgia, "Fraunces", serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(255, 209, 102, 0.75)';
+  ctx.shadowBlur = 12;
+  ctx.fillText("VAISHNAVEE'S", w / 2, 49);
+
+  ctx.fillStyle = '#ffd67d';
+  ctx.font = '600 26px system-ui, sans-serif';
+  ctx.shadowBlur = 6;
+  ctx.fillText('BAKERY', w / 2, 92);
+
+  return finalizeTexture(canvas, true, anisotropy);
+}
+
 function createParkGrass(anisotropy: number): THREE.CanvasTexture {
   const size = 256;
   const rng = mulberry32(884);
@@ -477,6 +544,8 @@ export function createProceduralTexturePack(
   const moonMap = createMoonMap(maxAnisotropy);
   const glowSprite = createGlowSprite();
   const cafeAwning = createCafeAwning(maxAnisotropy);
+  const bakeryAwning = createBakeryAwning(maxAnisotropy);
+  const bakerySign = createBakerySign(maxAnisotropy);
   const parkGrass = createParkGrass(maxAnisotropy);
 
   return {
@@ -487,6 +556,8 @@ export function createProceduralTexturePack(
     moonMap,
     glowSprite,
     cafeAwning,
+    bakeryAwning,
+    bakerySign,
     parkGrass,
     dispose: () => {
       residential.forEach((pair) => {
@@ -502,6 +573,8 @@ export function createProceduralTexturePack(
       moonMap.dispose();
       glowSprite.dispose();
       cafeAwning.dispose();
+      bakeryAwning.dispose();
+      bakerySign.dispose();
       parkGrass.dispose();
     },
   };

@@ -13,10 +13,18 @@ import { StarField } from './StarField';
 import { FloatingParticles } from './FloatingParticles';
 import { Fireworks } from './Fireworks';
 import { CelebrationController } from './CelebrationController';
+import { HarborBoats } from './HarborBoats';
+import { SecretHearts } from './SecretHearts';
+import { WalkingCollector, WalkTarget } from './WalkingCollector';
 import {
   CelebrationPhase,
   ExperiencePhase,
   LocationId,
+  PastryId,
+  SecretHeartDef,
+  SkyMood,
+  WaterLantern,
+  WeatherMode,
   WishEntry,
 } from '../types/city';
 import { INTERACTIVE_LOCATIONS } from './cityLayout';
@@ -30,6 +38,27 @@ export interface CitySceneProps {
   onToggleLamp: (id: string) => void;
   clockSpinTrigger: number;
   moonBurstTrigger: number;
+  bakeryBurstTrigger: number;
+  bakeryBellTrigger: number;
+  bakeryBaking: boolean;
+  activePastry: PastryId;
+  cafeSteamTrigger: number;
+  ferrisSpinTrigger: number;
+  skyMood: SkyMood;
+  weatherMode: WeatherMode;
+  constellationLit: boolean;
+  onConstellationClick: () => void;
+  waterLanterns: WaterLantern[];
+  onBoatClick: (angle: number, radius: number) => void;
+  onCarHonk: (color: string) => void;
+  foundHeartIds: string[];
+  onFindHeart: (heart: SecretHeartDef) => void;
+  onCollectHeart: (heart: SecretHeartDef) => void;
+  walkTarget: WalkTarget | null;
+  onWalkTo: (x: number, z: number) => void;
+  onClearWalkTarget: () => void;
+  walkerCelebrateTrigger: number;
+  onSelectWalker: () => void;
   onMoonClick: () => void;
   wishes: WishEntry[];
   reducedMotion: boolean;
@@ -196,10 +225,23 @@ function SceneInner(props: CitySceneProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [textures]);
 
+  const bgHex =
+    props.skyMood === 'twilight'
+      ? '#160d28'
+      : props.skyMood === 'aurora'
+      ? '#05121d'
+      : '#060918';
+  const fogHex =
+    props.skyMood === 'twilight'
+      ? '#211438'
+      : props.skyMood === 'aurora'
+      ? '#091f2d'
+      : '#0a102a';
+
   return (
     <>
-      <color attach="background" args={['#060918']} />
-      <fogExp2 attach="fog" args={['#0a102a', 0.0135]} />
+      <color attach="background" args={[bgHex]} />
+      <fogExp2 attach="fog" args={[fogHex, 0.013]} />
 
       <CameraRig
         experiencePhase={props.experiencePhase}
@@ -214,13 +256,17 @@ function SceneInner(props: CitySceneProps) {
         lampStates={props.lampStates}
         onToggleLamp={props.onToggleLamp}
         celebrationPhase={props.celebrationPhase}
+        skyMood={props.skyMood}
         isSoftwareGl={props.isSoftwareGl}
       />
 
       <StarField
         textures={textures}
+        skyMood={props.skyMood}
         moonBurstTrigger={props.moonBurstTrigger}
         onMoonClick={props.onMoonClick}
+        constellationLit={props.constellationLit}
+        onConstellationClick={props.onConstellationClick}
         reducedMotion={props.reducedMotion}
       />
 
@@ -243,16 +289,66 @@ function SceneInner(props: CitySceneProps) {
         selectedId={props.selectedLocation}
         onSelectLocation={(id) => props.onSelectLocation(id)}
         celebrationPhase={props.celebrationPhase}
+        bakeryBurstTrigger={props.bakeryBurstTrigger}
+        bakeryBellTrigger={props.bakeryBellTrigger}
+        bakeryBaking={props.bakeryBaking}
+        activePastry={props.activePastry}
+        cafeSteamTrigger={props.cafeSteamTrigger}
+        ferrisSpinTrigger={props.ferrisSpinTrigger}
         reducedMotion={props.reducedMotion}
       />
 
       <MovingCars
+        textures={textures}
         celebrationPhase={props.celebrationPhase}
         reducedMotion={props.reducedMotion}
+        onCarHonk={props.onCarHonk}
+      />
+
+      <HarborBoats
+        textures={textures}
+        lanterns={props.waterLanterns}
+        onBoatClick={props.onBoatClick}
+        reducedMotion={props.reducedMotion}
+      />
+
+      {/* Tap-to-walk transparent ground plane (only fires on crisp click, never orbit drag) */}
+      <mesh
+        position={[0, 0.095, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        onClick={(e) => {
+          if (props.experiencePhase !== 'explore') return;
+          if (e.delta > 6) return;
+          e.stopPropagation();
+          props.onWalkTo(e.point.x, e.point.z);
+        }}
+      >
+        <circleGeometry args={[16.0, 48]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+
+      <SecretHearts
+        textures={textures}
+        foundIds={props.foundHeartIds}
+        onFindHeart={props.onFindHeart}
+        reducedMotion={props.reducedMotion}
+      />
+
+      <WalkingCollector
+        textures={textures}
+        foundHeartIds={props.foundHeartIds}
+        onCollectHeart={props.onCollectHeart}
+        walkTarget={props.walkTarget}
+        onClearWalkTarget={props.onClearWalkTarget}
+        reducedMotion={props.reducedMotion}
+        celebrationTrigger={props.walkerCelebrateTrigger}
+        active={props.experiencePhase === 'explore'}
+        onSelectWalker={props.onSelectWalker}
       />
 
       <FloatingParticles
         textures={textures}
+        weatherMode={props.weatherMode}
         wishes={props.wishes}
         reducedMotion={props.reducedMotion}
       />

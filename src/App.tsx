@@ -1,15 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CityScene } from './scene/CityScene';
-import { INTERACTIVE_LOCATIONS, STREET_LAMPS } from './scene/cityLayout';
+import type { WalkTarget } from './scene/WalkingCollector';
+import { INTERACTIVE_LOCATIONS, SECRET_HEARTS, STREET_LAMPS } from './scene/cityLayout';
 import { GreetingOverlay } from './components/GreetingOverlay';
 import { CountdownSequence } from './components/CountdownSequence';
 import { SoundController, useSound } from './audio/SoundController';
 import {
   CelebrationPhase,
+  DrinkId,
   ExperiencePhase,
   LocationId,
+  PastryId,
   PersonalizationConfig,
+  SecretHeartDef,
+  SkyMood,
+  WaterLantern,
+  WeatherMode,
   WishEntry,
 } from './types/city';
 import { DEFAULT_PERSONALIZATION } from './utils/personalization';
@@ -20,7 +27,9 @@ import {
 } from './utils/webgl';
 
 const WISH_STORAGE_KEY = 'alittleworld_wishes_2027';
+const HEARTS_STORAGE_KEY = 'alittleworld_hearts_2027';
 const WISH_COLORS = ['#ffe08a', '#f59bb8', '#56e0f5', '#ffd166', '#b8a6ff'];
+const WATER_LANTERN_COLORS = ['#ffd166', '#f59bb8', '#ffe8b5', '#78e6f5'];
 
 function loadSavedWishes(): WishEntry[] {
   try {
@@ -29,6 +38,19 @@ function loadSavedWishes(): WishEntry[] {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return parsed.slice(-12);
+  } catch {
+    return [];
+  }
+}
+
+function loadSavedHearts(): string[] {
+  try {
+    const raw = window.localStorage.getItem(HEARTS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const valid = new Set(SECRET_HEARTS.map((h) => h.id));
+    return parsed.filter((id): id is string => typeof id === 'string' && valid.has(id));
   } catch {
     return [];
   }
@@ -57,6 +79,29 @@ function LittleWorldApp() {
   });
   const [clockSpinTrigger, setClockSpinTrigger] = useState(0);
   const [moonBurstTrigger, setMoonBurstTrigger] = useState(0);
+  const [bakeryBurstTrigger, setBakeryBurstTrigger] = useState(0);
+  const [bakeryBellTrigger, setBakeryBellTrigger] = useState(0);
+  const [bakeryBaking, setBakeryBaking] = useState(false);
+  const [bakeProgress, setBakeProgress] = useState(0);
+  const [activePastry, setActivePastry] = useState<PastryId>('strawberry-cake');
+  const [treatsServed, setTreatsServed] = useState(0);
+  const [activeDrink, setActiveDrink] = useState<DrinkId>('rose-latte');
+  const [cafeSteamTrigger, setCafeSteamTrigger] = useState(0);
+  const [ferrisSpinTrigger, setFerrisSpinTrigger] = useState(0);
+  const [skyMood, setSkyMood] = useState<SkyMood>('midnight');
+  const [weatherMode, setWeatherMode] = useState<WeatherMode>('fireflies');
+  const [constellationLit, setConstellationLit] = useState(false);
+  const [waterLanterns, setWaterLanterns] = useState<WaterLantern[]>([]);
+  const [foundHeartIds, setFoundHeartIds] = useState<string[]>(() => loadSavedHearts());
+  const [recentHeartMessage, setRecentHeartMessage] = useState<{
+    heart: SecretHeartDef;
+    index: number;
+  } | null>(null);
+  const [walkTarget, setWalkTarget] = useState<WalkTarget | null>(null);
+  const [walkerCelebrateTrigger, setWalkerCelebrateTrigger] = useState(0);
+  const [showSecretNote, setShowSecretNote] = useState(false);
+  const bakeIntervalRef = useRef<number | null>(null);
+  const secretTimerRef = useRef<number | null>(null);
   const [wishes, setWishes] = useState<WishEntry[]>(() => loadSavedWishes());
   const personalization: PersonalizationConfig = DEFAULT_PERSONALIZATION;
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -120,6 +165,7 @@ function LittleWorldApp() {
     return () => {
       celebrationTimersRef.current.forEach((id) => clearTimeout(id));
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (secretTimerRef.current) clearTimeout(secretTimerRef.current);
     };
   }, []);
 
@@ -141,7 +187,12 @@ function LittleWorldApp() {
     (id: LocationId | null) => {
       if (celebrationPhase === 'dimming' || celebrationPhase === 'countdown') return;
       if (id) {
-        sound.playClick();
+        if (id === 'bakery') {
+          sound.playBakeryBell();
+          setBakeryBellTrigger((n) => n + 1);
+        } else {
+          sound.playClick();
+        }
         if (id === 'clock-tower') {
           setClockSpinTrigger((n) => n + 1);
           sound.playCountdownTick(3);
@@ -169,6 +220,185 @@ function LittleWorldApp() {
     setMoonBurstTrigger((n) => n + 1);
     showToast('Stardust drifts down from the moon');
   }, [sound, showToast]);
+
+  const handleServePastry = useCallback(
+    (id: PastryId, name: string, note: string) => {
+      sound.playWishLaunch();
+      setActivePastry(id);
+      setBakeryBurstTrigger((n) => n + 1);
+      setBakeryBellTrigger((n) => n + 1);
+      setTreatsServed((c) => c + 1);
+      showToast(`${name} ready — ${note}`);
+    },
+    [sound, showToast],
+  );
+
+  const handleRingBell = useCallback(() => {
+    sound.playBakeryBell();
+    setBakeryBellTrigger((n) => n + 1);
+    showToast("Ding-dong! Welcome to Vaishnavee's Bakery");
+  }, [sound, showToast]);
+
+  const handleBakeBatch = useCallback(() => {
+    if (bakeryBaking) return;
+    sound.playClick();
+    setBakeryBaking(true);
+    setBakeProgress(6);
+    if (bakeIntervalRef.current) clearInterval(bakeIntervalRef.current);
+
+    let p = 6;
+    bakeIntervalRef.current = window.setInterval(() => {
+      p += 8;
+      if (p >= 100) {
+        if (bakeIntervalRef.current) clearInterval(bakeIntervalRef.current);
+        bakeIntervalRef.current = null;
+        setBakeProgress(100);
+        setBakeryBaking(false);
+        setBakeryBurstTrigger((n) => n + 1);
+        setBakeryBellTrigger((n) => n + 1);
+        setTreatsServed((c) => c + 4);
+        sound.playOvenDing();
+        showToast("Fresh warm batch out of Vaishnavee's oven!");
+      } else {
+        setBakeProgress(p);
+      }
+    }, 115);
+  }, [bakeryBaking, sound, showToast]);
+
+  useEffect(() => {
+    return () => {
+      if (bakeIntervalRef.current) clearInterval(bakeIntervalRef.current);
+    };
+  }, []);
+
+  const handleServeDrink = useCallback(
+    (id: DrinkId, label: string, note: string) => {
+      sound.playWishLaunch();
+      setActiveDrink(id);
+      setCafeSteamTrigger((n) => n + 1);
+      showToast(`${label} served — ${note}`);
+    },
+    [sound, showToast],
+  );
+
+  const handleSpinFerris = useCallback(() => {
+    sound.playMoonChime();
+    setFerrisSpinTrigger((n) => n + 1);
+    showToast('Starlight Ferris Wheel spinning faster!');
+  }, [sound, showToast]);
+
+  const handleCarHonk = useCallback(() => {
+    sound.playCarHorn();
+    showToast('Beep beep! Happy 2027!');
+  }, [sound, showToast]);
+
+  const handleBoatClick = useCallback(
+    (angle: number, radius: number) => {
+      sound.playWaterLantern();
+      const lantern: WaterLantern = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        angle,
+        radius: radius + (Math.random() - 0.5) * 0.9,
+        createdAt: Date.now(),
+        color: WATER_LANTERN_COLORS[Math.floor(Math.random() * WATER_LANTERN_COLORS.length)],
+      };
+      setWaterLanterns((prev) => [...prev.slice(-13), lantern]);
+      showToast('A glowing lantern drifts across the harbor');
+    },
+    [sound, showToast],
+  );
+
+  const handleConstellationClick = useCallback(() => {
+    sound.playConstellationChime();
+    setConstellationLit(true);
+    showToast('V & P shine together in the sky');
+  }, [sound, showToast]);
+
+  const walkTargetIdRef = useRef(0);
+
+  const handleWalkTo = useCallback((x: number, z: number) => {
+    walkTargetIdRef.current += 1;
+    setWalkTarget({ x, z, id: walkTargetIdRef.current });
+  }, []);
+
+  const handleClearWalkTarget = useCallback(() => {
+    setWalkTarget(null);
+  }, []);
+
+  const handleGuideToNextHeart = useCallback(() => {
+    const next = SECRET_HEARTS.find((h) => !foundHeartIds.includes(h.id));
+    if (!next) {
+      setShowSecretNote(true);
+      return;
+    }
+    setSelectedLocationId(null);
+    walkTargetIdRef.current += 1;
+    setWalkTarget({ x: next.position[0], z: next.position[2], id: walkTargetIdRef.current });
+    showToast(`Walking toward heart: ${next.hint}`);
+  }, [foundHeartIds, showToast]);
+
+  const handleSelectWalker = useCallback(() => {
+    sound.playClick();
+    if (foundHeartIds.length < SECRET_HEARTS.length) {
+      handleGuideToNextHeart();
+    } else {
+      setShowSecretNote(true);
+    }
+  }, [foundHeartIds.length, handleGuideToNextHeart, sound]);
+
+  // Clicking a glowing heart directly sends the little walker straight over to collect it
+  const handleFindHeart = useCallback(
+    (heart: SecretHeartDef) => {
+      if (foundHeartIds.includes(heart.id)) return;
+      sound.playClick();
+      setSelectedLocationId(null);
+      walkTargetIdRef.current += 1;
+      setWalkTarget({ x: heart.position[0], z: heart.position[2], id: walkTargetIdRef.current });
+      showToast('Walking over to collect this heart...');
+    },
+    [foundHeartIds, sound, showToast],
+  );
+
+  // Triggered when the little walker physically reaches a heart
+  const handleCollectHeart = useCallback(
+    (heart: SecretHeartDef) => {
+      if (foundHeartIds.includes(heart.id)) return;
+      const next = [...foundHeartIds, heart.id];
+      setFoundHeartIds(next);
+      try {
+        window.localStorage.setItem(HEARTS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors
+      }
+      sound.playHeartFound();
+      setWalkerCelebrateTrigger((n) => n + 1);
+      setSelectedLocationId(null);
+      setRecentHeartMessage({ heart, index: next.length });
+
+      if (next.length >= SECRET_HEARTS.length) {
+        showToast('All 5 hearts collected!');
+        if (secretTimerRef.current) clearTimeout(secretTimerRef.current);
+        secretTimerRef.current = window.setTimeout(() => {
+          sound.playMidnightBell();
+          setShowSecretNote(true);
+        }, 2600);
+      }
+    },
+    [foundHeartIds, sound, showToast],
+  );
+
+  const handleResetHearts = useCallback(() => {
+    setFoundHeartIds([]);
+    setRecentHeartMessage(null);
+    setShowSecretNote(false);
+    setWalkTarget(null);
+    try {
+      window.localStorage.removeItem(HEARTS_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+    showToast('All 5 secret hearts are hidden again!');
+  }, [showToast]);
 
   const handleSubmitWish = useCallback(
     (text: string) => {
@@ -312,6 +542,27 @@ function LittleWorldApp() {
           onToggleLamp={handleToggleLamp}
           clockSpinTrigger={clockSpinTrigger}
           moonBurstTrigger={moonBurstTrigger}
+          bakeryBurstTrigger={bakeryBurstTrigger}
+          bakeryBellTrigger={bakeryBellTrigger}
+          bakeryBaking={bakeryBaking}
+          activePastry={activePastry}
+          cafeSteamTrigger={cafeSteamTrigger}
+          ferrisSpinTrigger={ferrisSpinTrigger}
+          skyMood={skyMood}
+          weatherMode={weatherMode}
+          constellationLit={constellationLit}
+          onConstellationClick={handleConstellationClick}
+          waterLanterns={waterLanterns}
+          onBoatClick={handleBoatClick}
+          onCarHonk={handleCarHonk}
+          foundHeartIds={foundHeartIds}
+          onFindHeart={handleFindHeart}
+          onCollectHeart={handleCollectHeart}
+          walkTarget={walkTarget}
+          onWalkTo={handleWalkTo}
+          onClearWalkTarget={handleClearWalkTarget}
+          walkerCelebrateTrigger={walkerCelebrateTrigger}
+          onSelectWalker={handleSelectWalker}
           onMoonClick={handleMoonClick}
           wishes={wishes}
           reducedMotion={reducedMotion}
@@ -453,6 +704,48 @@ function LittleWorldApp() {
         personalization={personalization}
         wishes={wishes}
         onSubmitWish={handleSubmitWish}
+        treatsServed={treatsServed}
+        activePastry={activePastry}
+        bakeryBaking={bakeryBaking}
+        bakeProgress={bakeProgress}
+        onServePastry={handleServePastry}
+        onBakeBatch={handleBakeBatch}
+        onRingBell={handleRingBell}
+        activeDrink={activeDrink}
+        onServeDrink={handleServeDrink}
+        onSpinFerris={handleSpinFerris}
+        skyMood={skyMood}
+        onChangeSkyMood={(mood) => {
+          setSkyMood(mood);
+          showToast(
+            mood === 'aurora'
+              ? 'Aurora lights ripple overhead'
+              : mood === 'twilight'
+              ? 'Soft twilight settles over the city'
+              : 'Midnight stars return',
+          );
+        }}
+        weatherMode={weatherMode}
+        onChangeWeatherMode={(mode) => {
+          setWeatherMode(mode);
+          showToast(
+            mode === 'snow'
+              ? 'Gentle snowfall drifts down'
+              : mode === 'sakura'
+              ? 'Sakura petals float on the breeze'
+              : 'Warm fireflies twinkle above the square',
+          );
+        }}
+        constellationLit={constellationLit}
+        onLightConstellation={handleConstellationClick}
+        foundHeartIds={foundHeartIds}
+        recentHeartMessage={recentHeartMessage}
+        onDismissHeartMessage={() => setRecentHeartMessage(null)}
+        onGuideToNextHeart={handleGuideToNextHeart}
+        showSecretNote={showSecretNote}
+        onOpenSecretNote={() => setShowSecretNote(true)}
+        onDismissSecretNote={() => setShowSecretNote(false)}
+        onResetHearts={handleResetHearts}
         toastMessage={toastMessage}
         onPlayClick={sound.playClick}
       />

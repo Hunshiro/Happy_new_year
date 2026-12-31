@@ -4,23 +4,32 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { STREET_LAMPS } from './cityLayout';
 import { ProceduralTexturePack } from '../utils/textures';
-import { CelebrationPhase } from '../types/city';
+import { CelebrationPhase, SkyMood } from '../types/city';
 
 interface CityLightsProps {
   textures: ProceduralTexturePack;
   lampStates: Record<string, boolean>;
   onToggleLamp: (id: string) => void;
   celebrationPhase: CelebrationPhase;
+  skyMood: SkyMood;
   isSoftwareGl: boolean;
 }
+
+const HEMI_SKY_COLORS: Record<SkyMood, string> = {
+  midnight: '#7ca0f5',
+  twilight: '#e5a3c2',
+  aurora: '#6ee0cc',
+};
 
 export function CityLights({
   textures,
   lampStates,
   onToggleLamp,
   celebrationPhase,
+  skyMood,
   isSoftwareGl,
 }: CityLightsProps) {
+  const targetHemiSky = useMemo(() => new THREE.Color(), []);
   const { gl, scene } = useThree();
   const keyLightRef = useRef<THREE.DirectionalLight>(null);
   const rimLightRef = useRef<THREE.DirectionalLight>(null);
@@ -57,13 +66,15 @@ export function CityLights({
       );
     }
     if (hemiLightRef.current) {
-      const target = isDim ? 0.25 : isFinale ? 0.92 : 0.62;
+      const target = isDim ? 0.25 : isFinale ? 0.92 : skyMood === 'twilight' ? 0.72 : 0.62;
       hemiLightRef.current.intensity = THREE.MathUtils.damp(
         hemiLightRef.current.intensity,
         target,
         3.0,
         dt,
       );
+      targetHemiSky.set(HEMI_SKY_COLORS[skyMood]);
+      hemiLightRef.current.color.lerp(targetHemiSky, Math.min(1, dt * 2.5));
     }
     if (squareLightRef.current) {
       const target = isDim ? 0.6 : isFinale ? 18.0 : 9.5;
@@ -154,11 +165,13 @@ export function CityLights({
         decay={2}
       />
 
-      {/* Soft accent pools at corner districts (Memory Cafe blush, Dream Tower cyan, Park emerald) */}
+      {/* Soft accent pools at corner districts (Memory Cafe blush, Bakery honey-gold, Dream Tower cyan, Park emerald) */}
       <pointLight position={[-5.6, 2.2, 8.6]} color="#f59bb8" intensity={5.2} distance={9} decay={2} />
+      <pointLight position={[3.1, 2.5, 12.6]} color="#ffcf78" intensity={6.2} distance={9} decay={2} />
       <pointLight position={[-7.6, 6.5, -7.2]} color="#56e0f5" intensity={7.0} distance={14} decay={2} />
       <pointLight position={[7.6, 2.6, 7.2]} color="#ffe08a" intensity={5.8} distance={10} decay={2} />
       <pointLight position={[7.6, 3.0, -7.6]} color="#ffd166" intensity={5.5} distance={10} decay={2} />
+      <pointLight position={[14.4, 5.8, 11.8]} color="#f59bb8" intensity={6.5} distance={14} decay={2} />
 
       {/* Festive Overhead String-Light Bulbs */}
       {festoonBulbs.map((b, i) => {

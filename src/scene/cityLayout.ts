@@ -1,4 +1,4 @@
-import { LocationDefinition } from '../types/city';
+import { LocationDefinition, SecretHeartDef } from '../types/city';
 
 export const ISLAND_RADIUS = 17.5;
 export const PLAZA_RADIUS = 4.65;
@@ -28,6 +28,18 @@ export const INTERACTIVE_LOCATIONS: LocationDefinition[] = [
     cameraPos: [-12.2, 6.2, 16.5],
     cameraTarget: [-5.6, 1.4, 8.6],
     accent: '#f59bb8',
+  },
+  {
+    id: 'bakery',
+    name: "Vaishnavee's Bakery",
+    subtitle: 'Sweetest Corner in Town',
+    message:
+      'Baked with love just for Vaishnavee — may every day of 2027 be as warm, sweet, and joyful as your smile.',
+    position: [3.1, 0, 11.4],
+    markerHeight: 5.5,
+    cameraPos: [7.8, 5.4, 19.2],
+    cameraTarget: [3.1, 1.8, 11.4],
+    accent: '#ffcf6e',
   },
   {
     id: 'dream-tower',
@@ -61,6 +73,50 @@ export const INTERACTIVE_LOCATIONS: LocationDefinition[] = [
     cameraPos: [16.2, 8.6, 1.8],
     cameraTarget: [7.6, 2.2, -7.6],
     accent: '#ffe08a',
+  },
+  {
+    id: 'ferris-wheel',
+    name: 'Starlight Ferris Wheel',
+    subtitle: 'Harbor Boardwalk Pier',
+    message: "You're my favorite view — from the boardwalk and all the way at the top.",
+    position: [14.4, 0, 11.8],
+    markerHeight: 11.8,
+    cameraPos: [25.2, 10.6, 21.6],
+    cameraTarget: [14.4, 5.2, 11.8],
+    accent: '#f59bb8',
+  },
+];
+
+export const SECRET_HEARTS: SecretHeartDef[] = [
+  {
+    id: 'heart-plaza',
+    position: [1.9, 0.72, 2.25],
+    hint: 'Near the Clock Tower square',
+    note: 'Every hour spent with you feels like the best one.',
+  },
+  {
+    id: 'heart-bakery',
+    position: [4.85, 0.75, 10.55],
+    hint: 'By the bakery garden',
+    note: 'Life is simply sweeter with you in it.',
+  },
+  {
+    id: 'heart-cafe',
+    position: [-7.05, 0.85, 9.75],
+    hint: 'On The Memory Cafe patio',
+    note: 'I still smile remembering our favorite little talks.',
+  },
+  {
+    id: 'heart-park',
+    position: [8.5, 0.75, 8.85],
+    hint: 'By the pond bridge in Happiness Park',
+    note: 'Your laugh is my favorite sound in the entire world.',
+  },
+  {
+    id: 'heart-wish',
+    position: [9.15, 1.15, -6.4],
+    hint: 'On The Wish Station terrace',
+    note: 'Every wish I make somehow leads right back to you.',
   },
 ];
 
@@ -98,8 +154,7 @@ export const CITY_BUILDINGS: BuildingSpec[] = [
   { id: 'res-4', x: -2.8, z: 12.1, w: 2.4, d: 1.9, h: 2.9, rotY: 0.04, kind: 'shop', texIndex: 3, roofColor: '#5a324d' },
   { id: 'res-5', x: -7.5, z: 12.6, w: 2.1, d: 1.9, h: 2.5, rotY: -0.06, kind: 'house', texIndex: 0, roofColor: '#3e2d52' },
 
-  // Southeast neighborhood (around Happiness Park)
-  { id: 'res-6', x: 2.8, z: 11.8, w: 2.3, d: 2.0, h: 3.0, rotY: -0.04, kind: 'shop', texIndex: 2, roofColor: '#2d3b5e' },
+  // Southeast neighborhood (around Happiness Park & Vaishnavee's Bakery)
   { id: 'res-7', x: 12.6, z: 2.8, w: 2.2, d: 2.0, h: 3.4, rotY: -0.08, kind: 'house', texIndex: 1, roofColor: '#52304b' },
   { id: 'res-8', x: 13.0, z: 7.2, w: 2.0, d: 2.3, h: 2.7, rotY: -0.15, kind: 'house', texIndex: 3, roofColor: '#382a54' },
   { id: 'res-9', x: 10.6, z: 10.6, w: 2.0, d: 1.9, h: 2.3, rotY: -0.4, kind: 'house', texIndex: 0, roofColor: '#412e58' },
