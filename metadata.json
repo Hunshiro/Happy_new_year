@@ -1,0 +1,6 @@
+{
+  "name": "A Little World — New Year 2027",
+  "description": "An interactive 3D miniature city and cinematic Happy New Year 2027 greeting experience.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
